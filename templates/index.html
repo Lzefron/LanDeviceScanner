@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Who's on my WiFi</title>
+<style>
+  :root { color-scheme: dark; }
+  body {
+    margin: 0; padding: 16px;
+    background: #0d0f12; color: #e8e8e8;
+    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  h1 { font-size: 1.3rem; margin: 0 0 4px; }
+  .sub { color: #888; font-size: 0.85rem; margin-bottom: 16px; }
+  button {
+    width: 100%; padding: 14px; font-size: 1.05rem; font-weight: 600;
+    background: #2e86de; color: white; border: none; border-radius: 10px;
+    margin-bottom: 16px;
+  }
+  button:active { background: #1b4f8c; }
+  button:disabled { background: #444; }
+  .count {
+    font-size: 2.2rem; font-weight: 700; text-align: center; margin-bottom: 4px;
+  }
+  .count-label { text-align: center; color: #888; margin-bottom: 20px; }
+  .card {
+    background: #16191d; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+    border-left: 4px solid #2e86de;
+  }
+  .card.router { border-left-color: #f39c12; }
+  .card.pc { border-left-color: #27ae60; }
+  .ip { font-weight: 700; font-size: 1.05rem; }
+  .label { float: right; font-size: 0.75rem; color: #f39c12; }
+  .meta { color: #aaa; font-size: 0.85rem; margin-top: 2px; }
+</style>
+</head>
+<body>
+  <h1>Who's on my WiFi</h1>
+  <div class="sub" id="scanned-at">not scanned yet</div>
+  <button id="scan-btn" onclick="scanNow()">Scan Now</button>
+  <div class="count" id="count">-</div>
+  <div class="count-label">devices found</div>
+  <div id="devices"></div>
+
+<script>
+async function scanNow() {
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = true;
+  btn.textContent = 'Scanning...';
+  try {
+    const res = await fetch('/api/scan');
+    const data = await res.json();
+    render(data);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Scan Now';
+  }
+}
+
+function render(data) {
+  document.getElementById('count').textContent = data.devices.length;
+  document.getElementById('scanned-at').textContent =
+    'last scanned ' + new Date(data.scanned_at * 1000).toLocaleTimeString();
+
+  const container = document.getElementById('devices');
+  container.innerHTML = '';
+  for (const d of data.devices) {
+    const cls = d.label === 'Router' ? 'router' : (d.label === 'This PC' ? 'pc' : '');
+    const card = document.createElement('div');
+    card.className = 'card ' + cls;
+    card.innerHTML = `
+      <span class="ip">${d.ip}</span>
+      ${d.label ? `<span class="label">${d.label}</span>` : ''}
+      <div class="meta">${d.hostname}</div>
+      <div class="meta">${d.mac}</div>
+    `;
+    container.appendChild(card);
+  }
+}
+
+// auto-scan on page load
+scanNow();
+</script>
+</body>
+</html>
